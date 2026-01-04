@@ -12,7 +12,6 @@ def tweet_hello():
     try:
         # Create client for Twitter API v2
         client = tweepy.Client(
-            bearer_token=bearer_token,
             consumer_key=consumer_key,
             consumer_secret=consumer_secret,
             access_token=access_token,
