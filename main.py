@@ -1,29 +1,33 @@
 import tweepy
+import requests
+import time
 import os
 
-# Get these from your Twitter Developer Dashboard
-consumer_key = os.environ.get("TWITTER_CONSUMER_KEY")
-consumer_secret = os.environ.get("TWITTER_CONSUMER_SECRET")
-access_token = os.environ.get("TWITTER_ACCESS_TOKEN")
-access_token_secret = os.environ.get("TWITTER_ACCESS_TOKEN_SECRET")
-bearer_token = os.environ.get("TWITTER_BEARER_TOKEN")
+client = tweepy.Client(consumer_key=os.getenv('API_KEY'),
+                       consumer_secret=os.getenv('API_SECRET'),
+                       access_token=os.getenv('ACCESS_TOKEN'),
+                       access_token_secret=os.getenv('ACCESS_TOKEN_SECRET'))
 
+WDOG_CA = "GYKmdfcUmZVrqfcH1g579BGjuzSRijj3LBuwv79rpump"
+UMBRAL = 100
+visto = set()
 
-def tweet_hello():
-  try:
-    # Create client for Twitter API v2
-    client = tweepy.Client(consumer_key=consumer_key,
-                           consumer_secret=consumer_secret,
-                           access_token=access_token,
-                           access_token_secret=access_token_secret)
-
-    # Create a tweet
-    response = client.create_tweet(
-        text="¡Hola mundo! Mi bot de Twitter está vivo. 🤖🚀")
-    print(f"Tweet enviado con éxito! ID: {response.data['id']}")
-  except Exception as e:
-    print(f"Error al enviar el tweet: {e}")
-
-
-if __name__ == "__main__":
-  tweet_hello()
+print("🤖 wDOG Bot LIVE")
+while True:
+    try:
+        r = requests.get(
+            f"https://api.dexscreener.com/latest/dex/tokens/{WDOG_CA}").json()
+        for pair in r['pairs'][:2]:
+            for trade in pair.get('trades', [])[-10:]:
+                tx = trade.get('txHash')
+                if tx in visto: continue
+                usd = float(trade.get('usdValue', 0))
+                if usd > UMBRAL and 'buy' in trade.get('side', '').lower():
+                    tweet = f"🚨 wDOG BUY >${usd:.0f}!\nTx: https://solscan.io/tx/{tx}\n#Solana"
+                    client.create_tweet(text=tweet)
+                    visto.add(tx)
+                    print(f"Tweet: ${usd}")
+        time.sleep(20)
+    except Exception as e:
+        print(e)
+        time.sleep(60)
